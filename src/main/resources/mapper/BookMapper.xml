@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.library.mapper.BookMapper">
+    <resultMap id="BaseResultMap" type="com.library.entity.Book">
+        <id column="book_id" property="bookId"/>
+        <result column="book_name" property="bookName"/>
+        <result column="author" property="author"/>
+        <result column="status" property="status"/>
+        <result column="stock" property="stock"/>
+        <result column="category" property="category"/>
+        <result column="total" property="total"/>
+    </resultMap>
+
+    <!-- 查询所有图书 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+         SELECT * FROM book
+        WHERE total = 1
+        ORDER BY book_id DESC
+    </select>
+
+    <!-- ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM book
+        WHERE book_id = #{bookId}
+    </select>
+
+    <!-- 模糊查询 -->
+    <select id="searchBooks" resultMap="BaseResultMap">
+    SELECT * FROM book
+    WHERE total = 1
+    <if test="keyword != null and keyword != ''">
+        AND (book_name LIKE CONCAT('%', #{keyword}, '%')
+        OR author LIKE CONCAT('%', #{keyword}, '%'))
+    </if>
+        ORDER BY book_id DESC
+    </select>
+
+    <!-- 分类查询 -->
+    <select id="selectByCategory" resultMap="BaseResultMap">
+        SELECT * FROM book
+        WHERE category = #{category} AND total = 1
+    </select>
+
+    <!-- 新增图书 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="bookId">
+        INSERT INTO book (book_name, author, status, stock, category, total)
+        VALUES (#{bookName}, #{author}, #{status}, #{stock}, #{category}, 1)
+    </insert>
+
+    <!-- 改图书 -->
+    <update id="update">
+        UPDATE book
+        SET book_name = #{bookName},
+            author = #{author},
+            status = #{status},
+            stock = #{stock},
+            category = #{category}
+        WHERE book_id = #{bookId}
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE book SET total = 0
+        WHERE book_id = #{bookId}
+    </update>
+
+    <!-- 改库存 -->
+    <update id="updateStock">
+        UPDATE book
+        SET stock = stock + #{change}
+        WHERE book_id = #{bookId} AND stock + #{change} >= 0
+    </update>
+
+    <!-- 查询库存 -->
+    <select id="selectStock" resultType="java.lang.Integer">
+        SELECT stock FROM book
+        WHERE book_id = #{bookId}
+    </select>
+
+</mapper>

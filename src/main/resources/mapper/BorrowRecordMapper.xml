@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.library.mapper.BorrowRecordMapper">
+    
+    <resultMap id="BaseResultMap" type="com.library.entity.BorrowRecord">
+        <id column="record_id" property="recordId"/>
+        <result column="book_id" property="bookId"/>
+        <result column="reader_id" property="readerId"/>
+        <result column="borrow_time" property="borrowTime"/>
+        <result column="due_time" property="dueTime"/>
+        <result column="return_time" property="returnTime"/>
+        <result column="status" property="status"/>
+    </resultMap>
+    
+    <!-- 查询所有记录 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        ORDER BY borrow_time DESC
+    </select>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        WHERE record_id = #{recordId}
+    </select>
+    
+    <!-- 查询读者借阅记录 -->
+    <select id="selectByReaderId" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        WHERE reader_id = #{readerId}
+        ORDER BY borrow_time DESC
+    </select>
+    
+    <!-- 查询图书借阅记录 -->
+    <select id="selectByBookId" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        WHERE book_id = #{bookId}
+        ORDER BY borrow_time DESC
+    </select>
+    
+    <!-- 查询当前借阅 -->
+    <select id="selectCurrentBorrow" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        WHERE reader_id = #{readerId} AND status = 0
+        ORDER BY borrow_time DESC
+    </select>
+    
+    <!-- 统计当前借阅数量 -->
+    <select id="countCurrentBorrow" resultType="int">
+        SELECT COUNT(*) FROM borrow_record 
+        WHERE reader_id = #{readerId} AND status = 0
+    </select>
+    
+    <!-- 检查是否已借某书 -->
+    <select id="countReaderBorrowBook" resultType="int">
+        SELECT COUNT(*) FROM borrow_record 
+        WHERE reader_id = #{readerId} 
+          AND book_id = #{bookId} 
+          AND status = 0
+    </select>
+    
+    <!-- 新增借阅记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO borrow_record (book_id, reader_id, borrow_time, due_time, status)
+        VALUES (#{bookId}, #{readerId}, #{borrowTime}, #{dueTime}, 0)
+    </insert>
+    
+    <!-- 还书 -->
+    <update id="returnBook">
+        UPDATE borrow_record
+        SET return_time = #{returnTime},
+            status = #{status}
+        WHERE record_id = #{recordId} AND status = 0
+    </update>
+    
+    <!-- 续借 -->
+    <update id="renewBook">
+        UPDATE borrow_record
+        SET due_time = #{dueTime}
+        WHERE record_id = #{recordId} AND status = 0
+    </update>
+    
+    <!-- 查询逾期记录 -->
+    <select id="selectOverdueRecords" resultMap="BaseResultMap">
+        SELECT * FROM borrow_record 
+        WHERE status = 0 AND due_time &lt; #{currentDate}
+    </select>
+    
+    <!-- 活跃读者排行 -->
+    <select id="getActiveReaders" resultType="java.util.Map">
+        SELECT 
+            r.read_id as readerId,
+            r.read_name as readerName,
+            COUNT(br.record_id) as borrowCount
+        FROM reader r
+        LEFT JOIN borrow_record br ON r.read_id = br.reader_id
+        WHERE r.status = 1
+        GROUP BY r.read_id
+        ORDER BY borrowCount DESC
+        LIMIT 10
+    </select>
+    
+    <!-- 热门图书排行 -->
+    <select id="getPopularBooks" resultType="java.util.Map">
+        SELECT 
+            b.book_id as bookId,
+            b.book_name as bookName,
+            COUNT(br.record_id) as borrowCount
+        FROM book b
+        LEFT JOIN borrow_record br ON b.book_id = br.book_id
+        WHERE b.total = 1
+        GROUP BY b.book_id
+        ORDER BY borrowCount DESC
+        LIMIT 10
+    </select>
+    
+</mapper>
